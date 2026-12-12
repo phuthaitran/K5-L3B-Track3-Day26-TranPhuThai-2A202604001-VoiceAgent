@@ -14,24 +14,34 @@ TTS và nơi ghi transcript. Sửa sơ đồ nếu bạn thay đổi pipeline.
 Mic ─► WebRTC ─► VAD ─► STT ─► LLM ◄──► search_knowledge
                                 │
 Loa ◄── WebRTC ◄──────── TTS ◄──┘
+
+Câu người dùng và câu bot ─► logs/transcript-<session>.jsonl
 ```
 
-TODO: domain đã chọn, người dùng mục tiêu, phạm vi câu hỏi agent được trả lời.
+- **Domain:** hỏi đáp quy chế học vụ của Trường Đại học Khoa học và Công nghệ Hà Nội (USTH).
+- **Người dùng mục tiêu:** sinh viên đại học của USTH.
+- **Phạm vi trả lời:** thời gian đào tạo và tín chỉ, năm B0, chuẩn ngoại ngữ, đăng ký và rút học phần, thang điểm,
+  học lại, cảnh báo và buộc thôi học, bảo lưu, chuyển ngành, thực tập, tốt nghiệp. Câu hỏi khác bị từ chối.
 
 ## 2. Thành phần và cấu hình chốt
 
 | Thành phần | Provider / model | Tham số chính | Lý do chọn |
 | --- | --- | --- | --- |
-| STT | TODO | TODO | TODO |
-| LLM | TODO | TODO | TODO |
-| TTS | TODO | TODO | TODO |
-| VAD / turn-taking | TODO | TODO | TODO |
-| Knowledge base | TODO (số mục, nguồn) | `KB_TOP_K`, `KB_MIN_SCORE` | TODO |
+| STT | OpenAI `gpt-4o-transcribe` | `language=vi` | Mặc định của lab, hỗ trợ tiếng Việt, dùng chung key OpenAI |
+| LLM | OpenAI `gpt-4.1` | `temperature=0.3`, `max_tokens=300` | Đúng 6/6 câu khi tuning, so với 5/6 của các cấu hình khác |
+| TTS | OpenAI `gpt-realtime-2.1-mini` | `voice=marin`, `speed=1.0` | Đọc tiếng Việt, chỉnh được giọng và cách đọc qua instructions |
+| VAD / turn-taking | Silero VAD + smart-turn của Pipecat | `stop_secs=0.2`, `confidence=0.7`, cho phép ngắt lời | 0.6 s chậm hơn mà không cải thiện số lần cắt lời (cả hai đều 0) |
+| Knowledge base | 16 mục, biên soạn từ quy chế đào tạo USTH (`knowledge/faq.md`) | `KB_TOP_K=3`, `KB_MIN_SCORE=0.2` | `voice-agent eval` đạt 90%; ngưỡng 0.2 nằm trong khoảng tốt nhất đã thử |
 
 ## 3. Grounding và an toàn
 
-TODO: system prompt bắt buộc điều gì; khi nào gọi tool; xử lý `found=false`; cách tránh
-LLM trả lời ngoài tài liệu; thông tin nào không ghi vào log.
+- **System prompt** (`src/voice_agent/prompts.py`): trả lời bằng tiếng Việt, không markdown, tối đa 3 câu ngắn,
+  không bịa thông tin, hỏi lại một câu khi không nghe rõ hoặc câu hỏi mơ hồ.
+- **Gọi tool:** mọi câu hỏi kiến thức phải gọi `search_knowledge` trước; chào hỏi, cảm ơn, tạm biệt thì không cần.
+- **`found=false`:** xảy ra khi không mục nào đạt `KB_MIN_SCORE`. Kết quả không kèm dữ liệu, bot nói chưa có
+  thông tin trong tài liệu và gợi ý hỏi chủ đề khác.
+- **Giới hạn:** việc chỉ dùng thông tin từ tool do prompt yêu cầu, code không kiểm tra lại câu trả lời.
+- **Log:** transcript chỉ ghi thời gian, mã phiên, vai trò, văn bản và cờ ngắt lời; không ghi audio hay API key.
 
 ## 4. Thí nghiệm tuning
 
@@ -54,12 +64,17 @@ Kết luận cấu hình chốt và trade-off: Chọn `LLM_MODEL=gpt-4.1`, giữ
 
 | Tình huống | Hành vi mong muốn | Đã kiểm tra? |
 | --- | --- | --- |
-| Câu hỏi ngoài tài liệu | Từ chối lịch sự, gợi ý chủ đề khác | TODO |
-| STT nghe sai / câu mơ hồ | Hỏi lại một câu ngắn | TODO |
-| Người dùng ngắt lời | TODO | TODO |
-| Provider lỗi 401/429/timeout | TODO | TODO |
-| Người dùng im lặng lâu | TODO | TODO |
+| Câu hỏi ngoài tài liệu | Từ chối lịch sự, gợi ý chủ đề khác | Đạt: 4/4 (`transcript-921019f6`) |
+| STT nghe sai / câu mơ hồ | Hỏi lại một câu ngắn | Một phần: có lượt bot hỏi lại, có lượt chỉ nói chưa có thông tin |
+| Người dùng ngắt lời | Bot dừng nói và nghe câu mới | Đạt: `transcript-28ece38b` ghi `interrupted=true` |
+| Provider lỗi 401/429/timeout | Ghi lỗi ra log; người dùng kiểm tra key hoặc hạn mức rồi chạy lại | Chưa kiểm tra; `bot.py` không có xử lý riêng |
+| Người dùng im lặng lâu | Bot chờ, không tự bịa câu hỏi | Chưa kiểm tra; `bot.py` không cấu hình lời nhắc |
 
 ## 6. Reproducibility
 
-TODO: phiên bản Python, `pipecat-ai`, model, lệnh chạy, phần cứng/mạng khi đo latency.
+- **Phần mềm:** Python 3.13.7, `pipecat-ai` 1.18.0, Windows 11 Home.
+- **Model:** `gpt-4o-transcribe` (STT), `gpt-4.1` (LLM), `gpt-realtime-2.1-mini` (TTS).
+- **Lệnh chạy:** `voice-agent check --online`, `voice-agent eval`, `voice-agent run`, rồi mở
+  <http://localhost:7860/client>.
+- **Phần cứng khi đo:** AMD Ryzen 7 H 255, RAM khoảng 23 GB khả dụng. Tốc độ mạng không được ghi lại.
+- **Cách đo latency:** bấm giờ thủ công.
