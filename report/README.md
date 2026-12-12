@@ -18,3 +18,4 @@ Link video: https://drive.google.com/file/d/1cxUsgJ3TxioZM_ET-GlM2i_bHYf3FqIi/vi
 | Công cụ | Dùng cho phần nào |
 | --- | --- |
 | Claude Code (Claude Sonnet 5.5) | Viết bộ câu hỏi `eval/questions.json`; thêm từ đồng nghĩa vào 3 heading của `knowledge/faq.md`; gợi ý cấu hình tuning; viết nhận xét, kết luận và các mục mô tả trong `ARCHITECTURE.md`; phân tích lỗi trong `docs/EVALUATION.md` |
+| Claude.ai | Đọc quy chế đào tạo USTH và viết câu hỏi cho knowledge base |
