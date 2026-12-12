@@ -2,9 +2,9 @@
 
 ## Người nộp
 
-- Họ tên và MSSV (hoặc tên nhóm):
-- Lớp (L3A / L3B):
-- Domain đã chọn:
+- Họ tên và MSSV (hoặc tên nhóm): Trần Phú Thái
+- Lớp (L3A / L3B): L3B
+- Domain đã chọn: Giáo dục (Hỏi đáp quy chế học vụ)
 
 ## Video demo
 

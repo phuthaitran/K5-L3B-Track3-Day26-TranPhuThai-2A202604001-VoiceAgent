@@ -40,12 +40,15 @@ trong log). Mỗi cấu hình hỏi cùng ≥ 5 câu.
 
 | # | Thay đổi so với baseline | Latency TB (s) | Số lần bị cắt lời | Đúng / tổng | Nhận xét |
 | --- | --- | ---: | ---: | ---: | --- |
-| 0 | Baseline (`.env.example`) | TODO | TODO | TODO | TODO |
-| 1 | TODO | TODO | TODO | TODO | TODO |
-| 2 | TODO | TODO | TODO | TODO | TODO |
-| 3 | TODO | TODO | TODO | TODO | TODO |
+| 0 | Baseline (`.env.example`) | 4,37 | 0 | 5/6 | Không cắt lời. Sai câu 1: báo không tìm thấy số tín chỉ tối đa dù tài liệu có. |
+| 1 | VAD_STOP_SECS=0.6 | 4,85 | 0 | 5/6 | Chậm hơn 0,48 s; không cải thiện về cắt lời hay độ đúng. Vẫn sai câu 1. |
+| 2 | LLM_MODEL=gpt-4.1 | 4,27 | 0 | 6/6 | Trả lời đúng cả 6 câu, gồm câu 1; latency tương đương baseline (thấp hơn 0,10 s). |
+| 3 | KB_TOP_K=1 | 4,45 | 0 | 5/6 | Latency gần như baseline (+0,08 s); vẫn sai câu 1, giảm ngữ cảnh không có lợi rõ rệt. |
 
-Kết luận cấu hình chốt và trade-off: TODO
+Kết luận cấu hình chốt và trade-off: Chọn `LLM_MODEL=gpt-4.1`, giữ `VAD_STOP_SECS=0.2` và `KB_TOP_K=3`.
+
+- Đây là cấu hình duy nhất trả lời đúng 6/6 câu (các cấu hình còn lại 5/6), không bị cắt lời, latency 4,27 s so với baseline 4,37 s. 
+- Trade-off: `gpt-4.1` tốn chi phí token cao hơn `gpt-4.1-mini`. Giới hạn của phép đo: mỗi cấu hình chạy một lượt 6 câu, latency bấm giờ thủ công, nên chênh lệch 0,1 s không đủ để kết luận `gpt-4.1` nhanh hơn.
 
 ## 5. Failure policy
 
